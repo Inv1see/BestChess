@@ -4,6 +4,78 @@ const { Server } = require('socket.io');
 const { v4: uuidv4 } = require('uuid');
 const crypto = require('crypto');
 
+const { Pool } = require('pg');
+
+const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false }
+});
+
+async function initDb() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS users (
+            login        TEXT PRIMARY KEY,
+            salt         TEXT NOT NULL,
+            hash         TEXT NOT NULL,
+            rating       REAL DEFAULT 800,
+            rd           REAL DEFAULT 350,
+            wins         INTEGER DEFAULT 0,
+            losses       INTEGER DEFAULT 0,
+            draws        INTEGER DEFAULT 0,
+            last_game_at BIGINT,
+            avatar       TEXT
+        )
+    `);
+    console.log('База данных готова');
+}
+
+async function loadUsers() {
+    const { rows } = await pool.query('SELECT * FROM users');
+    for (const r of rows) {
+        users[r.login] = {
+            salt: r.salt,
+            hash: r.hash,
+            rating: Number(r.rating),
+            rd: Number(r.rd),
+            wins: r.wins,
+            losses: r.losses,
+            draws: r.draws,
+            lastGameAt: r.last_game_at ? Number(r.last_game_at) : null,
+            avatar: r.avatar || null
+        };
+    }
+    console.log(`Загружено пользователей из базы: ${rows.length}`);
+}
+
+function saveUserToDb(login) {
+    const u = users[login];
+    if (!u) return;
+    pool.query(
+        `UPDATE users
+         SET rating = $1, rd = $2, wins = $3, losses = $4, draws = $5,
+             last_game_at = $6, avatar = $7
+         WHERE login = $8`,
+        [u.rating, u.rd, u.wins, u.losses, u.draws, u.lastGameAt || null, u.avatar || null, login]
+    ).catch(e => console.error('Ошибка сохранения в базу:', e));
+}
+
+// --- Токены (живут независимо от перезапусков сервера) ---
+const TOKEN_SECRET = process.env.TOKEN_SECRET || 'поменяй-меня-на-что-угодно';
+
+function makeToken(login) {
+    const body = Buffer.from(login).toString('base64');
+    const sign = crypto.createHmac('sha256', TOKEN_SECRET).update(body).digest('hex');
+    return `${body}.${sign}`;
+}
+
+function parseToken(token) {
+    if (!token || !token.includes('.')) return null;
+    const [body, sign] = token.split('.');
+    const check = crypto.createHmac('sha256', TOKEN_SECRET).update(body).digest('hex');
+    if (sign !== check) return null;
+    return Buffer.from(body, 'base64').toString('utf8');
+}
+
 const app = express();
 const server = http.createServer(app);
 
@@ -39,7 +111,7 @@ function getEffectiveRD(user, now = Date.now()) {
     if (!user.lastGameAt) return rd;
     const daysElapsed = Math.max(0, (now - user.lastGameAt) / (1000 * 60 * 60 * 24));
     return Math.min(
-        GLICKKO_MAX_RD(),
+        GLICKO_MAX_RD(),
         Math.sqrt(rd * rd + GLICKO.C_PER_DAY * GLICKO.C_PER_DAY * daysElapsed)
     );
 }
@@ -113,7 +185,8 @@ function applyRankedMatchResult(room, winnerColor) {
 
     const newDisplayW = Math.round(white.rating);
     const newDisplayB = Math.round(black.rating);
-
+    saveUserToDb(whiteLogin);
+    saveUserToDb(blackLogin);
     return {
         w: {
             login: whiteLogin,
@@ -128,6 +201,7 @@ function applyRankedMatchResult(room, winnerColor) {
             delta: newDisplayB - oldDisplayB
         }
     };
+
 }
 
 // ========== EXPRESS API ==========
@@ -146,70 +220,69 @@ app.get('/', (req, res) => {
     res.send('Chess server is running');
 });
 
-app.post('/api/register', (req, res) => {
+app.post('/api/register', async (req, res) => {
     const { login, password } = req.body;
-    if (!login || !password) return res.status(400).json({ error: 'Заполни оба поля' });
-    if (password.length < 4) return res.status(400).json({ error: 'Пароль минимум 4 символа' });
-    if (users[login]) return res.status(400).json({ error: 'Логин уже занят' });
-
+    if (!login || !password) return res.status(400).json({ error: 'Введите логин и пароль' });
     const salt = crypto.randomBytes(16).toString('hex');
-    users[login] = {
-        salt,
-        hash: hashPassword(password, salt),
-        wins: 0,
-        losses: 0,
-        draws: 0,
-        rating: GLICKO.INITIAL_RATING,
-        rd: GLICKO.INITIAL_RD,
-        lastGameAt: null,
-        avatar: null
-    };
-
-    const token = crypto.randomBytes(32).toString('hex');
-    tokens[token] = login;
-    res.json({ token, login });
+    const hash = hashPassword(password, salt);
+    try {
+        await pool.query('INSERT INTO users (login, salt, hash) VALUES ($1, $2, $3)', [login, salt, hash]);
+        users[login] = {
+            salt, hash,
+            rating: GLICKO.INITIAL_RATING,
+            rd: GLICKO.INITIAL_RD,
+            wins: 0, losses: 0, draws: 0,
+            lastGameAt: null,
+            avatar: null
+        };
+        res.json({ ok: true });
+    } catch (e) {
+        if (e.code === '23505') return res.status(400).json({ error: 'Этот логин уже занят' });
+        console.error(e);
+        res.status(500).json({ error: 'Ошибка сервера' });
+    }
 });
 
-app.post('/api/login', (req, res) => {
+app.post('/api/login', async (req, res) => {
     const { login, password } = req.body;
-    const user = users[login];
-    if (!user) return res.status(401).json({ error: 'Неверный логин или пароль' });
-
-    const hash = hashPassword(password, user.salt);
-    if (hash !== user.hash) return res.status(401).json({ error: 'Неверный логин или пароль' });
-
-    const token = crypto.randomBytes(32).toString('hex');
-    tokens[token] = login;
-    res.json({ token, login });
+    if (!login || !password) return res.status(400).json({ error: 'Введите логин и пароль' });
+    const { rows } = await pool.query('SELECT * FROM users WHERE login = $1', [login]);
+    const row = rows[0];
+    if (!row || !row.salt || hashPassword(password, row.salt) !== row.hash) {
+        return res.status(400).json({ error: 'Неверный логин или пароль' });
+    }
+    if (!users[login]) {
+        users[login] = {
+            salt: row.salt, hash: row.hash,
+            rating: Number(row.rating), rd: Number(row.rd),
+            wins: row.wins, losses: row.losses, draws: row.draws,
+            lastGameAt: row.last_game_at ? Number(row.last_game_at) : null,
+            avatar: row.avatar || null
+        };
+    }
+    res.json({ token: makeToken(login), login });
 });
 
-app.get('/api/profile', (req, res) => {
-    const login = tokens[req.headers.authorization];
+app.get('/api/profile', async (req, res) => {
+    const login = parseToken(req.headers.authorization);
     if (!login) return res.status(401).json({ error: 'Не авторизован' });
-    const { wins, losses, draws, rating, rd, avatar } = users[login];
+    const { rows } = await pool.query('SELECT * FROM users WHERE login = $1', [login]);
+    if (!rows[0]) return res.status(401).json({ error: 'Пользователь не найден' });
+    const u = rows[0];
     res.json({
         login,
-        wins,
-        losses,
-        draws: draws || 0,
-        rating: Math.round(rating),
-        rd: Math.round(getEffectiveRD(users[login])),
-        avatar
+        rating: Math.round(Number(u.rating)),
+        wins: u.wins,
+        losses: u.losses,
+        avatar: u.avatar || null
     });
 });
 
-app.post('/api/avatar', (req, res) => {
-    const login = tokens[req.headers.authorization];
+app.post('/api/avatar', async (req, res) => {
+    const login = parseToken(req.headers.authorization);
     if (!login) return res.status(401).json({ error: 'Не авторизован' });
-
-    const { image } = req.body;
-    if (!image || !image.startsWith('data:image/')) {
-        return res.status(400).json({ error: 'Некорректное изображение' });
-    }
-    if (image.length > 400000) {
-        return res.status(400).json({ error: 'Слишком большая картинка' });
-    }
-    users[login].avatar = image;
+    await pool.query('UPDATE users SET avatar = $1 WHERE login = $2', [req.body.image, login]);
+    if (users[login]) users[login].avatar = req.body.image;
     res.json({ ok: true });
 });
 
@@ -299,13 +372,20 @@ function tryMatchRankedPlayers() {
 
 setInterval(tryMatchRankedPlayers, 1000);
 
+
+
 // ========== SOCKET.IO ==========
 io.on('connection', (socket) => {
     console.log('Подключился:', socket.id);
 
     socket.on('authenticate', (token) => {
-        socket.login = token && tokens[token] ? tokens[token] : null;
-        if (!socket.login) removeFromRankedQueue(socket.id);
+        const login = parseToken(token);
+        if (login && users[login]) {
+            socket.login = login;
+        } else {
+            socket.login = null;
+            removeFromRankedQueue(socket.id);
+        }
     });
 
     socket.on('findRanked', () => {
@@ -470,6 +550,15 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Сервер запущен на порту ${PORT}`);
-});
+
+initDb()
+    .then(loadUsers)
+    .then(() => {
+        server.listen(PORT, '0.0.0.0', () => {
+            console.log(`Сервер запущен на порту ${PORT}`);
+        });
+    })
+    .catch(err => {
+        console.error('Не удалось подготовить базу данных:', err);
+        process.exit(1);
+    });
