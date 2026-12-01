@@ -35,12 +35,12 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const ABILITIES = [
-        { id: 'onlyUp',       piece: 'Пешка',  name: 'Only Up',        cost: 140, desc: 'Прыжок пешки через вражескую фигуру перед ней' },
-        { id: 'cowboy',       piece: 'Конь',   name: 'Cowboy',         cost: 320, desc: 'После хода лассо захватывает соседних врагов на 1 ход' },
-        { id: 'samurai',      piece: 'Слон',   name: 'Samurai',        cost: 460, desc: 'Симметричная тень слона убивает врага и исчезает' },
-        { id: 'timeJump',     piece: 'Ферзь',  name: 'Time jump',      cost: 580, desc: 'Бессмертная копия, возврат через 2 хода (срыв: -150 маны)' },
-        { id: 'closeTheDoor', piece: 'Ладья',  name: 'Close the door', cost: 780, desc: '1/партию, не под шахом: щит короля на 3 хода врага' },
-        { id: 'rebalance',    piece: 'Король', name: 'Rebalance',      cost: 920, desc: 'После вашего хода — ход переманенной фигурой врага' }
+        { id: 'onlyUp', piece: 'Пешка', name: 'Only Up', cost: 140, desc: 'Прыжок пешки через вражескую фигуру перед ней' },
+        { id: 'cowboy', piece: 'Конь', name: 'Cowboy', cost: 320, desc: 'После хода лассо захватывает соседних врагов на 1 ход' },
+        { id: 'samurai', piece: 'Слон', name: 'Samurai', cost: 460, desc: 'Симметричная тень слона убивает врага и исчезает' },
+        { id: 'timeJump', piece: 'Ферзь', name: 'Time jump', cost: 580, desc: 'Бессмертная копия, возврат через 2 хода (срыв: -150 маны)' },
+        { id: 'closeTheDoor', piece: 'Ладья', name: 'Close the door', cost: 780, desc: '1/партию, не под шахом: щит короля на 3 хода врага' },
+        { id: 'rebalance', piece: 'Король', name: 'Rebalance', cost: 920, desc: 'После вашего хода — ход переманенной фигурой врага' }
     ];
 
     const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -482,6 +482,10 @@ document.addEventListener('DOMContentLoaded', () => {
         boardCol.appendChild(banner);
         arena.appendChild(boardCol);
         arena.appendChild(sidebar);
+        const historyEl = document.getElementById('move-history');
+        if (historyEl) {
+            boardCol.appendChild(historyEl);
+        }
 
         document.getElementById('ability-banner-cancel').addEventListener('click', () => {
             if (rebalanceState && rebalanceState.phase === 'needCharmedMove') {
@@ -745,14 +749,14 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         if (p.type === 'n') {
-            [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]].forEach(([df, dr]) => tryPush(f + df, r + dr));
+            [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]].forEach(([df, dr]) => tryPush(f + df, r + dr));
         } else if (p.type === 'b' || p.type === 'q') {
-            [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([df, dr]) => {
+            [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([df, dr]) => {
                 for (let s = 1; s < 8; s++) if (!tryPush(f + df * s, r + dr * s)) break;
             });
         }
         if (p.type === 'r' || p.type === 'q') {
-            [[1,0],[-1,0],[0,1],[0,-1]].forEach(([df, dr]) => {
+            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([df, dr]) => {
                 for (let s = 1; s < 8; s++) if (!tryPush(f + df * s, r + dr * s)) break;
             });
         }
@@ -1650,7 +1654,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ========== ТАЧ-СОБЫТИЯ ==========
     let isTouchingPiece = false;
-    $('#board').on('touchstart', '.piece-417db', () => { isTouchingPiece = true; });
+    $('#board').on('touchstart', '[class*="piece-"]', () => { isTouchingPiece = true; });
     $('#board').on('touchmove', (e) => { if (isTouchingPiece) e.preventDefault(); });
     $('#board').on('touchend touchcancel', () => { isTouchingPiece = false; });
 
