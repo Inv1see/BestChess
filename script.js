@@ -453,7 +453,16 @@ document.addEventListener('DOMContentLoaded', () => {
         resignBtn.style.cssText = 'display:none;margin-top:4px;padding:7px 12px;border:1px solid #ef4444;border-radius:6px;background:#fef2f2;color:#b91c1c;font-weight:700;cursor:pointer;';
         resignBtn.addEventListener('click', () => {
             if (!isOnlineMode || !currentRoomId || onlineGameEnded) return;
-            if (confirm('Вы уверены, что хотите сдаться?')) {
+            showMsg({
+                icon: '🏳️',
+                title: 'Сдаться?',
+                subtitle: 'Соперник получит победу, рейтинг изменится.',
+                buttons: [
+                    { label: 'Продолжить игру', value: false, cls: 'gem-btn-ghost' },
+                    { label: 'Сдаться', value: true, cls: 'gem-btn-danger' }
+                ]
+            }).then(sure => {
+                if (!sure) return;
                 if (!socket.connected) {
                     showToast('Нет соединения с сервером. Сдача не отправлена.');
                     return;
@@ -471,7 +480,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         ? 'Сервер не подтвердил сдачу. Попробуйте ещё раз.'
                         : 'Сдача не принята сервером. Игра продолжится.');
                 });
-            }
+            });
         });
         sidebar.appendChild(resignBtn);
 
@@ -530,6 +539,116 @@ document.addEventListener('DOMContentLoaded', () => {
         statusToastTimeout = setTimeout(() => {
             if (!armedAbility && !rebalanceState) banner.classList.add('hidden');
         }, 2800);
+    }
+    // ========== КРАСИВЫЕ СООБЩЕНИЯ ==========
+    function ensureMsgStyles() {
+        if (document.getElementById('gem-msg-styles')) return;
+        const style = document.createElement('style');
+        style.id = 'gem-msg-styles';
+        style.textContent = `
+        .gem-overlay {
+            position: fixed; inset: 0;
+            background: rgba(12, 10, 24, 0.78);
+            backdrop-filter: blur(5px);
+            display: none; align-items: center; justify-content: center;
+            z-index: 10000;
+        }
+        .gem-overlay.open { display: flex; }
+        .gem-card {
+            background: linear-gradient(160deg, #1c1430 0%, #241a3f 60%, #2b1f4a 100%);
+            color: #fff; border: 1px solid rgba(245, 197, 66, 0.5);
+            border-radius: 16px; max-width: 380px; width: 88%;
+            text-align: center; padding: 30px 26px 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.55), 0 0 40px rgba(124,58,237,0.25);
+            animation: gemPop 0.35s ease;
+        }
+        @keyframes gemPop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .gem-icon { font-size: 46px; line-height: 1; margin-bottom: 10px; }
+        .gem-title { font-size: 22px; font-weight: 800; margin: 0 0 6px; color: #f5c542; white-space: pre-line; }
+        .gem-sub { font-size: 14px; color: #cfc6e6; margin: 0 0 10px; }
+        .gem-extra { margin: 10px 0 2px; }
+        .gem-delta-plus { color: #4ade80; font-weight: 700; }
+        .gem-delta-minus { color: #f87171; font-weight: 700; }
+        .gem-password {
+            display: inline-block; padding: 8px 18px; margin: 6px 0;
+            background: rgba(255,255,255,0.1); border: 1px dashed rgba(245,197,66,0.6);
+            border-radius: 10px; font-family: monospace; font-size: 19px;
+            letter-spacing: 1px; color: #f5c542; user-select: all;
+        }
+        .gem-buttons { display: flex; gap: 10px; margin-top: 18px; }
+        .gem-btn {
+            flex: 1; padding: 11px 0; border: none; border-radius: 10px;
+            font-weight: 700; font-size: 14px; cursor: pointer;
+            transition: transform 0.12s, filter 0.12s;
+        }
+        .gem-btn:hover { transform: translateY(-1px); filter: brightness(1.12); }
+        .gem-btn-primary { background: linear-gradient(135deg, #f5c542, #d69a1e); color: #2a1c05; }
+        .gem-btn-ghost { background: rgba(255,255,255,0.12); color: #fff; }
+        .gem-btn-danger { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
+        .gem-input {
+            width: 100%; box-sizing: border-box; margin: 8px 0 2px;
+            padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(245,197,66,0.4);
+            background: rgba(255,255,255,0.08); color: #fff; font-size: 15px; outline: none;
+        }
+        .gem-input::placeholder { color: #8d82ab; }
+    `;
+        document.head.appendChild(style);
+    }
+
+    function showMsg({ icon = '💬', title = '', subtitle = '', extraHtml = '', buttons = null, input = null }) {
+        ensureMsgStyles();
+        return new Promise(resolve => {
+            let overlay = document.getElementById('gem-overlay');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'gem-overlay';
+                overlay.className = 'gem-overlay';
+                overlay.innerHTML = `
+                <div class="gem-card">
+                    <div class="gem-icon" id="gem-icon"></div>
+                    <h2 class="gem-title" id="gem-title"></h2>
+                    <p class="gem-sub" id="gem-sub"></p>
+                    <div class="gem-extra" id="gem-extra"></div>
+                    <div id="gem-input-wrap"></div>
+                    <div class="gem-buttons" id="gem-buttons"></div>
+                </div>
+            `;
+                document.body.appendChild(overlay);
+            }
+
+            document.getElementById('gem-icon').textContent = icon;
+            document.getElementById('gem-title').textContent = title;
+            const subEl = document.getElementById('gem-sub');
+            subEl.textContent = subtitle;
+            subEl.style.display = subtitle ? 'block' : 'none';
+            document.getElementById('gem-extra').innerHTML = extraHtml;
+
+            const inputWrap = document.getElementById('gem-input-wrap');
+            inputWrap.innerHTML = '';
+            let inputEl = null;
+            if (input) {
+                inputEl = document.createElement('input');
+                inputEl.className = 'gem-input';
+                inputEl.placeholder = input.placeholder || '';
+                inputWrap.appendChild(inputEl);
+                setTimeout(() => inputEl.focus(), 50);
+            }
+
+            const btnWrap = document.getElementById('gem-buttons');
+            btnWrap.innerHTML = '';
+            (buttons || [{ label: 'Ок', value: true, cls: 'gem-btn-primary' }]).forEach(b => {
+                const btn = document.createElement('button');
+                btn.className = `gem-btn ${b.cls || 'gem-btn-primary'}`;
+                btn.textContent = b.label;
+                btn.addEventListener('click', () => {
+                    overlay.classList.remove('open');
+                    resolve(inputEl ? { value: b.value, text: inputEl.value.trim() } : b.value);
+                });
+                btnWrap.appendChild(btn);
+            });
+
+            overlay.classList.add('open');
+        });
     }
 
     function getPreviewCost() {
@@ -1237,15 +1356,19 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        setTimeout(() => {
+        setTimeout(async () => {
             if (game.in_checkmate()) {
-                alert(game.turn() === 'w'
-                    ? "Шах и мат! Победили черные."
-                    : "Шах и мат! Победили белые.");
+                const iWon = (game.turn() === 'w' && userColor === 'b') ||
+                    (game.turn() === 'b' && userColor === 'w');
+                await showMsg({
+                    icon: iWon ? '🏆' : '💀',
+                    title: iWon ? 'Победа!' : 'Поражение',
+                    subtitle: 'Шах и мат!'
+                });
             } else if (game.in_stalemate()) {
-                alert("Пат! Ничья.");
+                await showMsg({ icon: '🤝', title: 'Пат!', subtitle: 'Ничья.' });
             } else if (game.in_draw()) {
-                alert("Ничья!");
+                await showMsg({ icon: '🤝', title: 'Ничья', subtitle: '50 ходов без взятий или троекратное повторение.' });
             }
         }, 100);
     };
@@ -1265,6 +1388,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     socket.on('connect', () => {
         if (authToken) socket.emit('authenticate', authToken);
+    });
+
+    socket.on('disconnect', () => {
+        if (isOnlineMode) showToast('Соединение потеряно. Пытаемся переподключиться...');
     });
 
     function finishPlayerTurn(moverColor, extraSync = {}) {
@@ -1624,7 +1751,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ========== КНОПКИ В ИГРЕ ==========
     document.querySelector('.play-again').addEventListener('click', () => {
         if (isOnlineMode) {
-            alert('В онлайн-режиме реванш пока не поддерживается. Создайте новую игру.');
+            showMsg({ icon: '🔄', title: 'Реванш пока не поддерживается', subtitle: 'Создайте новую игру.' });
             return;
         }
         game.reset();
@@ -1758,9 +1885,17 @@ document.addEventListener('DOMContentLoaded', () => {
             cabinetScreen.classList.remove('hidden');
             menuScreen.classList.add('hidden');
 
-            const response = await fetch(`${BACKEND_URL}/api/profile`, {
-                headers: { 'Authorization': authToken }
-            });
+            let response;
+            try {
+                response = await fetch(`${BACKEND_URL}/api/profile`, {
+                    headers: { 'Authorization': authToken }
+                });
+            } catch (e) {
+                alert('Нет связи с сервером. Проверь интернет.');
+                cabinetScreen.classList.add('hidden');
+                menuScreen.classList.remove('hidden');
+                return;
+            }
 
             if (!response.ok) {
                 authToken = null;
@@ -1893,7 +2028,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btn-ranked').addEventListener('click', () => {
         if (!authToken) {
-            alert('Для рейтинговой игры нужно войти в аккаунт!');
+            showMsg({ icon: '🔒', title: 'Нужен аккаунт', subtitle: 'Для рейтинговой игры войдите или зарегистрируйтесь.' });
             return;
         }
         socket.emit('authenticate', authToken);
@@ -1988,10 +2123,18 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('link-modal').classList.add('hidden');
     });
 
+
     socket.on('errorMsg', (msg) => {
         const rankedModal = document.getElementById('ranked-search-modal');
         if (rankedModal) rankedModal.style.display = 'none';
-        alert(msg);
+        isOnlineMode = false;
+        currentRoomId = null;
+        isRankedMatch = false;
+        matchPlayers = null;
+        gameEndReported = false;
+        onlineGameEnded = false;
+
+        showMsg({ icon: '⚠️', title: msg });
         setWideGameLayout(false);
         document.getElementById('game-screen').classList.add('hidden');
         document.getElementById('main-menu').classList.remove('hidden');
@@ -2054,32 +2197,39 @@ document.addEventListener('DOMContentLoaded', () => {
         rebalanceState = null;
         updateAbilityUI();
 
-        let title = 'Ничья!';
+        let icon = '🤝', title = 'Ничья!', subtitle = '';
         if (reason === 'abort') {
-            title = 'Партия отменена (соперник вышел до первого хода). Рейтинг не изменился.';
+            icon = '⏳'; title = 'Партия отменена';
+            subtitle = 'Соперник вышел до первого хода. Рейтинг не изменился.';
         } else if (winnerColor) {
             const iWon = winnerColor === userColor;
             const reasonMap = {
                 checkmate: 'Шах и мат!',
-                resign: iWon ? 'Соперник сдался!' : 'Вы сдались.',
-                abandon: iWon ? 'Соперник покинул игру!' : 'Вы покинули игру.'
+                resign: iWon ? 'Соперник сдался' : 'Вы сдались',
+                abandon: iWon ? 'Соперник покинул игру' : 'Вы покинули игру'
             };
-            title = `${reasonMap[reason] || 'Игра окончена!'} ${iWon ? 'Вы победили!' : 'Вы проиграли.'}`;
+            icon = iWon ? '🏆' : '💀';
+            title = iWon ? 'Победа!' : 'Поражение';
+            subtitle = reasonMap[reason] || 'Игра окончена';
         } else if (reason === 'stalemate') {
-            title = 'Пат! Ничья.';
+            icon = '🤝'; title = 'Пат!'; subtitle = 'Ничья.';
         }
 
+        let extraHtml = '';
         if (ratingChanges && ratingChanges[userColor]) {
             const rc = ratingChanges[userColor];
             const sign = rc.delta >= 0 ? '+' : '';
-            title += `\n\nВаш рейтинг: ${rc.oldRating} → ${rc.newRating} (${sign}${rc.delta})`;
+            extraHtml = `Ваш рейтинг: ${rc.oldRating} → ${rc.newRating} ` +
+                `<span class="${rc.delta >= 0 ? 'gem-delta-plus' : 'gem-delta-minus'}">${sign}${rc.delta}</span>`;
         }
 
-        setTimeout(() => alert(title), 150);
+        setTimeout(() => {
+            showMsg({ icon, title, subtitle, extraHtml });
+        }, 150);
     });
 
-    socket.on('opponentLeft', () => {
-        alert('Соперник покинул игру.');
+    socket.on('opponentLeft', async () => {
+        await showMsg({ icon: '🚪', title: 'Соперник ушёл', subtitle: 'Он покинул игру.' });
         isOnlineMode = false;
         isRankedMatch = false;
         matchPlayers = null;
