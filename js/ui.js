@@ -208,9 +208,33 @@ function renderBoardOverlays() {
     }
 
     if (armedAbility === 'onlyUp') {
+        const teamClass = userColor === 'w'
+            ? 'magic-team-white'
+            : 'magic-team-black';
+
         getSquaresOfPiece('p', userColor).forEach(pSq => {
             const jSq = getOnlyUpTarget(pSq, userColor);
-            if (jSq) addOverlay(jSq, 'overlay-onlyup', '▲');
+
+            if (jSq) {
+                const particles = `
+                    <span class="magic-particle particle-1">✦</span>
+                    <span class="magic-particle particle-2">✧</span>
+                    <span class="magic-particle particle-3">✦</span>
+                    <span class="magic-particle particle-4">✧</span>
+                    <span class="magic-particle particle-5">✦</span>
+                `;
+
+                addOverlay(
+                    pSq,
+                    `overlay-onlyup-source ${teamClass}`,
+                    particles
+                );
+
+                addOverlay(
+                    jSq,
+                    `overlay-onlyup-target ${teamClass}`
+                );
+            }
         });
     }
 

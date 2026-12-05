@@ -886,3 +886,182 @@ btnCabi #auth-error {
     cursor: pointer;
     font-weight: 600;
 }
+
+/* =================================
+   MAGIC EFFECT: ONLY UP
+================================= */
+
+/* Цвет команды */
+.magic-team-white {
+    --magic-color: #adcaff;
+}
+
+.magic-team-black {
+    --magic-color: #de96de;
+}
+
+/* Общий размер магического оверлея */
+.overlay-onlyup-source,
+.overlay-onlyup-target {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 20;
+}
+
+/* Толстая рамка строго по краю клетки */
+.overlay-onlyup-source::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 3px solid var(--magic-color);
+    border-radius: 2px;
+
+    box-shadow:
+        0 0 8px var(--magic-color),
+        inset 0 0 5px var(--magic-color);
+
+    animation: onlyUpPulse 2s ease-in-out infinite;
+}
+
+/* Звёздочки */
+.magic-particle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    color: var(--magic-color);
+    font-size: 15px;
+    line-height: 1;
+    text-shadow: 0 0 7px var(--magic-color);
+    opacity: 0;
+    z-index: 25;
+    pointer-events: none;
+}
+
+/* Пять разных направлений */
+.particle-1 {
+    animation: particleFly1 2.2s ease-out infinite;
+}
+
+.particle-2 {
+    animation: particleFly2 2.2s ease-out infinite 0.25s;
+}
+
+.particle-3 {
+    animation: particleFly3 2.2s ease-out infinite 0.5s;
+}
+
+.particle-4 {
+    animation: particleFly4 2.2s ease-out infinite 0.75s;
+}
+
+.particle-5 {
+    animation: particleFly5 2.2s ease-out infinite 1s;
+}
+
+@keyframes particleFly1 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    25% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(-48px, -55px) scale(0.5);
+    }
+}
+
+@keyframes particleFly2 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    25% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(45px, -48px) scale(0.5);
+    }
+}
+
+@keyframes particleFly3 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    25% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(55px, 8px) scale(0.5);
+    }
+}
+
+@keyframes particleFly4 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    25% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(-45px, 48px) scale(0.5);
+    }
+}
+
+@keyframes particleFly5 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    25% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(12px, 58px) scale(0.5);
+    }
+}
+
+/* Увеличенная руна на целевой клетке */
+.overlay-onlyup-target::before {
+    content: "";
+    position: absolute;
+    width: 76%;
+    height: 90%;
+    left: 12%;
+    top: 5%;
+
+    background-color: var(--magic-color);
+
+    -webkit-mask: url("../img/rune/c.svg") center / contain no-repeat;
+    mask: url("../img/rune/c.svg") center / contain no-repeat;
+
+    filter: drop-shadow(0 0 7px var(--magic-color));
+    opacity: 0.95;
+
+    animation: onlyUpRune 2s ease-in-out infinite;
+}
+
+/* Пульсация рамки */
+@keyframes onlyUpPulse {
+    0%, 100% {
+        opacity: 0.65;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+/* Пульсация руны */
+@keyframes onlyUpRune {
+    0%, 100% {
+        opacity: 0.65;
+        transform: scale(0.96);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.04);
+    }
+}
