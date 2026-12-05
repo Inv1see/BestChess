@@ -904,6 +904,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return candidates.filter(tSq => {
             const sim1 = new Chess(game.fen());
             sim1.remove(fromSq);
+            sim1.remove(tSq);
             sim1.put({ type: p.type, color: controller }, tSq);
             const p1 = sim1.fen().split(' ');
             p1[1] = origOwner;
@@ -913,6 +914,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const sim2 = new Chess(game.fen());
             sim2.remove(fromSq);
+            sim2.remove(tSq);
             sim2.put({ type: p.type, color: origOwner }, tSq);
             const p2 = sim2.fen().split(' ');
             p2[1] = controller;
@@ -1370,7 +1372,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (game.in_draw()) {
                 await showMsg({ icon: '🤝', title: 'Ничья', subtitle: '50 ходов без взятий или троекратное повторение.' });
             }
-        }, 100);
+        }, 200);
     };
 
     const recordMove = (move, count) => {
@@ -1434,6 +1436,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const temp = new Chess(game.fen());
         temp.remove(source);
+        temp.remove(target);
         temp.put({ type: movingPiece.type, color: origOwner }, target);
 
         const parts = temp.fen().split(' ');
@@ -1600,31 +1603,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const shadowTarget = coordsToSq(cFrom.f - df, cFrom.r + dr);
 
             if (shadowTarget) {
-                const steps = Math.abs(df);
-                const stepF = -Math.sign(df);
-                const stepR = Math.sign(dr);
-                let pathClear = true;
-                for (let s = 1; s < steps; s++) {
-                    const midSq = coordsToSq(cFrom.f + stepF * s, cFrom.r + stepR * s);
-                    if (game.get(midSq)) {
-                        pathClear = false;
-                        break;
-                    }
-                }
                 setSamuraiFlashSquares([shadowTarget]);
 
-                if (pathClear) {
-                    const victim = game.get(shadowTarget);
-                    if (victim && victim.color === opp && victim.type !== 'k') {
-                        const temp = new Chess(game.fen());
-                        temp.remove(shadowTarget);
-                        if (game.load(temp.fen())) {
-                            extraCapturedType = victim.type;
-                            samuraiKilledSq = shadowTarget;
-                            clearLassoIfKnightGone();
-                            checkTimeJumpQueenCaptured(opp);
-                            showToast(`Samurai: тень уничтожила фигуру на ${shadowTarget}!`);
-                        }
+                const victim = game.get(shadowTarget);
+                if (victim && victim.color === opp && victim.type !== 'k') {
+                    const temp = new Chess(game.fen());
+                    temp.remove(shadowTarget);
+                    if (game.load(temp.fen())) {
+                        extraCapturedType = victim.type;
+                        samuraiKilledSq = shadowTarget;
+                        clearLassoIfKnightGone();
+                        checkTimeJumpQueenCaptured(opp);
+                        showToast(`Samurai: тень уничтожила фигуру на ${shadowTarget}!`);
                     }
                 }
             }
@@ -1676,7 +1666,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const onSnapEnd = () => {
-        board.position(game.fen());
+        board.position(game.fen(), false);
         renderBoardOverlays();
     };
 
