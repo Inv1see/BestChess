@@ -41,7 +41,7 @@ const checkGameOver = () => {
         } else if (game.in_draw()) {
             alert("Ничья!");
         }
-    }, 100);
+    }, 200);
 };
 
 const recordMove = (move, count) => {

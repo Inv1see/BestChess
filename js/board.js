@@ -99,31 +99,18 @@ const onDrop = (source, target) => {
         const shadowTarget = coordsToSq(cFrom.f - df, cFrom.r + dr);
 
         if (shadowTarget) {
-            const steps = Math.abs(df);
-            const stepF = -Math.sign(df);
-            const stepR = Math.sign(dr);
-            let pathClear = true;
-            for (let s = 1; s < steps; s++) {
-                const midSq = coordsToSq(cFrom.f + stepF * s, cFrom.r + stepR * s);
-                if (game.get(midSq)) {
-                    pathClear = false;
-                    break;
-                }
-            }
             setSamuraiFlashSquares([shadowTarget]);
 
-            if (pathClear) {
-                const victim = game.get(shadowTarget);
-                if (victim && victim.color === opp && victim.type !== 'k') {
-                    const temp = new Chess(game.fen());
-                    temp.remove(shadowTarget);
-                    if (game.load(temp.fen())) {
-                        extraCapturedType = victim.type;
-                        samuraiKilledSq = shadowTarget;
-                        clearLassoIfKnightGone();
-                        checkTimeJumpQueenCaptured(opp);
-                        showToast(`Samurai: тень уничтожила фигуру на ${shadowTarget}!`);
-                    }
+            const victim = game.get(shadowTarget);
+            if (victim && victim.color === opp && victim.type !== 'k') {
+                const temp = new Chess(game.fen());
+                temp.remove(shadowTarget);
+                if (game.load(temp.fen())) {
+                    extraCapturedType = victim.type;
+                    samuraiKilledSq = shadowTarget;
+                    clearLassoIfKnightGone();
+                    checkTimeJumpQueenCaptured(opp);
+                    showToast(`Samurai: тень уничтожила фигуру на ${shadowTarget}!`);
                 }
             }
         }
@@ -175,7 +162,7 @@ const onDrop = (source, target) => {
 };
 
 const onSnapEnd = () => {
-    board.position(game.fen());
+    board.position(game.fen(), false);
     renderBoardOverlays();
 };
 
