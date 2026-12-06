@@ -810,7 +810,6 @@ btnCabi #auth-error {
     font-size: 15px;
     font-weight: 700;
 }
-.overlay-onlyup { background: rgba(34, 197, 94, 0.35); box-shadow: inset 0 0 0 3px #16a34a; }
 .overlay-lasso-knight { box-shadow: inset 0 0 0 3px #d97706; }
 .overlay-lasso-trapped { background: rgba(217, 119, 6, 0.25); box-shadow: inset 0 0 0 2px #d97706; }
 .overlay-phantom { background: rgba(124, 58, 237, 0.3); box-shadow: inset 0 0 0 3px #7c3aed; color: #ffffff; }
@@ -818,7 +817,6 @@ btnCabi #auth-error {
 .overlay-door-ring { box-shadow: inset 0 0 0 2px rgba(124, 58, 237, 0.55); }
 .overlay-rebalance-target { background: rgba(147, 51, 234, 0.3); box-shadow: inset 0 0 0 3px #9333ea; }
 .overlay-rebalance-move { background: rgba(147, 51, 234, 0.45); border-radius: 50%; transform: scale(0.45); }
-.overlay-samurai-flash { background: rgba(220, 38, 38, 0.5); box-shadow: inset 0 0 0 3px #dc2626; }
 
 
 /* ===== КНОПКА СДАЧИ, ПОИСК РЕЙТИНГОВОЙ ИГРЫ ===== */
@@ -885,4 +883,1005 @@ btnCabi #auth-error {
     color: #fff;
     cursor: pointer;
     font-weight: 600;
+}
+
+
+/* =================================
+   MAGIC EFFECT: ONLY UP
+================================= */
+
+/* Цвет команды */
+.magic-team-white {
+    --magic-color: #adcaff;
+}
+
+.magic-team-black {
+    --magic-color: #de96de;
+}
+
+/* Общий контейнер эффекта */
+.overlay-onlyup-source,
+.overlay-onlyup-target {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 20;
+}
+
+/* Рамка по краям исходной клетки */
+.overlay-onlyup-source::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 3px solid var(--magic-color);
+    border-radius: 2px;
+
+    box-shadow:
+        0 0 8px var(--magic-color),
+        inset 0 0 5px var(--magic-color);
+
+    animation: onlyUpPulse 2s ease-in-out infinite;
+}
+
+/* Звёздочки */
+.magic-particle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    color: var(--magic-color);
+    font-size: 15px;
+    line-height: 1;
+    text-shadow: 0 0 7px var(--magic-color);
+    opacity: 0;
+    z-index: 25;
+    pointer-events: none;
+}
+
+.particle-1 {
+    animation: particleFly1 2.2s ease-out infinite;
+}
+
+.particle-2 {
+    animation: particleFly2 2.2s ease-out infinite 0.25s;
+}
+
+.particle-3 {
+    animation: particleFly3 2.2s ease-out infinite 0.5s;
+}
+
+.particle-4 {
+    animation: particleFly4 2.2s ease-out infinite 0.75s;
+}
+
+.particle-5 {
+    animation: particleFly5 2.2s ease-out infinite 1s;
+}
+
+/* Направления движения частиц */
+@keyframes particleFly1 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    25% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(-48px, -55px) scale(0.5);
+    }
+}
+
+@keyframes particleFly2 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    25% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(45px, -48px) scale(0.5);
+    }
+}
+
+@keyframes particleFly3 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    25% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(55px, 8px) scale(0.5);
+    }
+}
+
+@keyframes particleFly4 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    25% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(-45px, 48px) scale(0.5);
+    }
+}
+
+@keyframes particleFly5 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    25% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(12px, 58px) scale(0.5);
+    }
+}
+
+/* Руна на целевой клетке */
+.overlay-onlyup-target::before {
+    content: "";
+    position: absolute;
+    width: 76%;
+    height: 90%;
+    left: 12%;
+    top: 5%;
+
+    background-color: var(--magic-color);
+
+    -webkit-mask: url("img/runes/c.svg") center / contain no-repeat;
+    mask: url("img/runes/c.svg") center / contain no-repeat;
+
+    filter: drop-shadow(0 0 7px var(--magic-color));
+    opacity: 0.95;
+
+    animation: onlyUpRune 2s ease-in-out infinite;
+}
+
+/* Пульсация рамки */
+@keyframes onlyUpPulse {
+    0%, 100% {
+        opacity: 0.65;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+/* Пульсация руны */
+@keyframes onlyUpRune {
+    0%, 100% {
+        opacity: 0.65;
+        transform: scale(0.96);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.04);
+    }
+}
+
+
+/* =================================
+   MAGIC EFFECT: SAMURAI
+================================= */
+
+/* Руна на клетке удара тени */
+.overlay-samurai-target {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 20;
+}
+
+/* Изображение руны */
+.overlay-samurai-target::before {
+    content: "";
+    position: absolute;
+
+    width: 70%;
+    height: 88%;
+    left: 15%;
+    top: 6%;
+
+    background-color: var(--magic-color);
+
+    -webkit-mask: url("img/runes/t.svg") center / contain no-repeat;
+    mask: url("img/runes/t.svg") center / contain no-repeat;
+
+    filter: drop-shadow(0 0 7px var(--magic-color));
+
+    opacity: 0.9;
+    animation: samuraiRunePulse 2s ease-in-out infinite;
+}
+
+/* Пульсация руны */
+@keyframes samuraiRunePulse {
+    0%, 100% {
+        opacity: 0.6;
+        transform: scale(0.96);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.04);
+    }
+}
+
+
+/* =================================
+   SAMURAI: IMPACT ANIMATION
+================================= */
+
+/* Контейнер удара */
+.overlay-samurai-impact {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 30;
+}
+
+/* Падающая руна */
+.samurai-impact-rune {
+    position: absolute;
+    width: 76%;
+    height: 90%;
+    left: 12%;
+    top: 5%;
+
+    background-color: var(--magic-color);
+
+    -webkit-mask: url("img/runes/t.svg") center / contain no-repeat;
+    mask: url("img/runes/t.svg") center / contain no-repeat;
+
+    filter: drop-shadow(0 0 9px var(--magic-color));
+
+    opacity: 0;
+    animation: samuraiRuneFall 0.9s ease-in forwards;
+}
+
+/* Падение руны сверху */
+@keyframes samuraiRuneFall {
+    0% {
+        opacity: 0;
+        transform: translateY(-110px) scale(0.55) rotate(-12deg);
+    }
+
+    45% {
+        opacity: 1;
+        transform: translateY(-15px) scale(1.08) rotate(4deg);
+    }
+
+    65% {
+        opacity: 1;
+        transform: translateY(3px) scale(0.95) rotate(0deg);
+    }
+
+    78% {
+        opacity: 1;
+        transform: translateY(0) scale(1.05);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Частицы из-под руны */
+.samurai-impact-particle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+
+    color: var(--magic-color);
+    font-size: 17px;
+    line-height: 1;
+
+    text-shadow:
+        0 0 5px var(--magic-color),
+        0 0 12px var(--magic-color);
+
+    opacity: 0;
+    z-index: 35;
+    pointer-events: none;
+}
+
+/* Пять направлений разлёта */
+.impact-1 {
+    animation: samuraiParticle1 0.65s ease-out 0.48s forwards;
+}
+
+.impact-2 {
+    animation: samuraiParticle2 0.65s ease-out 0.52s forwards;
+}
+
+.impact-3 {
+    animation: samuraiParticle3 0.65s ease-out 0.56s forwards;
+}
+
+.impact-4 {
+    animation: samuraiParticle4 0.65s ease-out 0.50s forwards;
+}
+
+.impact-5 {
+    animation: samuraiParticle5 0.65s ease-out 0.54s forwards;
+}
+
+@keyframes samuraiParticle1 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    20% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(-55px, -48px) scale(0.35);
+    }
+}
+
+@keyframes samuraiParticle2 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    20% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(52px, -43px) scale(0.35);
+    }
+}
+
+@keyframes samuraiParticle3 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    20% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(58px, 30px) scale(0.35);
+    }
+}
+
+@keyframes samuraiParticle4 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    20% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(-48px, 48px) scale(0.35);
+    }
+}
+
+@keyframes samuraiParticle5 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    20% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(5px, 62px) scale(0.35);
+    }
+}
+
+
+/* =====================================
+   MAGIC EFFECT: COWBOY / LASSO
+===================================== */
+
+/* Контейнер на захваченной клетке */
+.overlay-lasso-trapped {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 30;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* Контейнер руны */
+.lasso-rune {
+    position: absolute;
+    width: 68%;
+    height: 84%;
+    left: 16%;
+    top: 8%;
+    opacity: 0;
+
+    animation:
+        lassoRuneDrop 1.1s cubic-bezier(.2, .8, .3, 1.2)
+        var(--lasso-delay) both;
+}
+
+/* Сама руна */
+.lasso-rune::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background-color: var(--magic-color);
+
+    -webkit-mask: url("img/runes/z.svg") center / contain no-repeat;
+    mask: url("img/runes/z.svg") center / contain no-repeat;
+
+    filter: drop-shadow(0 0 7px var(--magic-color));
+
+    animation:
+        lassoRunePulse 2s ease-in-out
+        calc(var(--lasso-delay) + 0.75s) infinite;
+}
+
+/* Падение руны сверху */
+@keyframes lassoRuneDrop {
+    0% {
+        opacity: 0;
+        transform: translateY(-75px) scale(0.5) rotate(-15deg);
+    }
+
+    55% {
+        opacity: 1;
+        transform: translateY(5px) scale(1.12) rotate(5deg);
+    }
+
+    75% {
+        opacity: 1;
+        transform: translateY(-3px) scale(0.96) rotate(0deg);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Постоянное мягкое свечение руны */
+@keyframes lassoRunePulse {
+    0%, 100% {
+        opacity: 0.7;
+        transform: scale(0.96);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.05);
+    }
+}
+
+/* Частицы */
+.lasso-particle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+
+    color: var(--magic-color);
+    font-size: 15px;
+    line-height: 1;
+
+    text-shadow:
+        0 0 5px var(--magic-color),
+        0 0 12px var(--magic-color);
+
+    opacity: 0;
+    z-index: 35;
+    pointer-events: none;
+}
+
+/* Частицы вылетают после приземления руны */
+.lasso-particle-1 {
+    animation: lassoParticle1 0.7s ease-out
+        calc(var(--lasso-delay) + 0.55s) forwards;
+}
+
+.lasso-particle-2 {
+    animation: lassoParticle2 0.7s ease-out
+        calc(var(--lasso-delay) + 0.6s) forwards;
+}
+
+.lasso-particle-3 {
+    animation: lassoParticle3 0.7s ease-out
+        calc(var(--lasso-delay) + 0.65s) forwards;
+}
+
+.lasso-particle-4 {
+    animation: lassoParticle4 0.7s ease-out
+        calc(var(--lasso-delay) + 0.58s) forwards;
+}
+
+.lasso-particle-5 {
+    animation: lassoParticle5 0.7s ease-out
+        calc(var(--lasso-delay) + 0.62s) forwards;
+}
+
+/* Пять направлений разлёта */
+@keyframes lassoParticle1 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    20% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(-42px, -45px) scale(0.3);
+    }
+}
+
+@keyframes lassoParticle2 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    20% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(43px, -42px) scale(0.3);
+    }
+}
+
+@keyframes lassoParticle3 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    20% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(45px, 38px) scale(0.3);
+    }
+}
+
+@keyframes lassoParticle4 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    20% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(-42px, 42px) scale(0.3);
+    }
+}
+
+@keyframes lassoParticle5 {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%);
+    }
+    20% { opacity: 1; }
+    100% {
+        opacity: 0;
+        transform: translate(0, -55px) scale(0.3);
+    }
+}
+
+/* Общий контейнер анимации Cowboy */
+.lasso-effect {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+    --lasso-delay: 0s;
+}
+
+/* Убираем старую оранжевую подсветку Cowboy */
+#board .ability-overlay.overlay-lasso-trapped {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Подсветка коня после Cowboy */
+#board .ability-overlay.overlay-lasso-knight {
+    background: color-mix(in srgb, var(--magic-color) 12%, transparent) !important;
+
+    box-shadow:
+        inset 0 0 0 3px var(--magic-color),
+        0 0 8px var(--magic-color) !important;
+}
+
+/* Цвета магии */
+.magic-team-white {
+    --magic-color: #adcaff;
+}
+
+.magic-team-black {
+    --magic-color: #de96de;
+}
+
+
+
+/* =====================================
+   TIME JUMP — PHANTOM RUNE
+===================================== */
+
+#board .ability-overlay.overlay-phantom {
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    pointer-events: none;
+    z-index: 25;
+}
+
+/* Контейнер руны */
+.phantom-rune {
+    position: absolute;
+    width: 76%;
+    height: 90%;
+    left: 12%;
+    top: 5%;
+
+    opacity: 0;
+    transform-origin: bottom center;
+
+    animation: phantomGrow 3.5s ease-in-out both;
+}
+
+/* Изображение руны */
+.phantom-rune::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background-color: var(--magic-color);
+
+    -webkit-mask: url("img/runes/y.svg") center / contain no-repeat;
+    mask: url("img/runes/y.svg") center / contain no-repeat;
+
+    filter:
+        drop-shadow(0 0 6px var(--magic-color))
+        drop-shadow(0 0 13px var(--magic-color));
+
+    animation:
+        phantomRunePulse 3s ease-in-out 3.5s infinite;
+}
+
+
+
+@keyframes phantomGrow {
+    0% {
+        opacity: 0;
+        transform: translateY(25px) scaleY(0.02) scaleX(0.8);
+    }
+
+    15% {
+        opacity: 0.15;
+        transform: translateY(20px) scaleY(0.12) scaleX(0.85);
+    }
+
+    35% {
+        opacity: 0.4;
+        transform: translateY(13px) scaleY(0.35) scaleX(0.92);
+    }
+
+    55% {
+        opacity: 0.65;
+        transform: translateY(8px) scaleY(0.6) scaleX(0.96);
+    }
+
+    75% {
+        opacity: 0.85;
+        transform: translateY(4px) scaleY(0.83) scaleX(0.98);
+    }
+
+    90% {
+        opacity: 0.95;
+        transform: translateY(1px) scaleY(1.03) scaleX(1);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0) scaleY(1) scaleX(1);
+    }
+}
+
+
+@keyframes phantomRunePulse {
+    0%, 100% {
+        opacity: 0.7;
+        transform: translateX(0) scale(0.97);
+    }
+
+    25% {
+        opacity: 0.85;
+        transform: translateX(-1px) scale(1);
+    }
+
+    50% {
+        opacity: 1;
+        transform: translateX(1px) scale(1.04);
+    }
+
+    75% {
+        opacity: 0.85;
+        transform: translateX(-1px) scale(1);
+    }
+}
+
+/* Частицы у основания руны */
+.phantom-particle {
+    position: absolute;
+    left: 50%;
+    top: 75%;
+
+    color: var(--magic-color);
+    font-size: 16px;
+    line-height: 1;
+
+    text-shadow:
+        0 0 5px var(--magic-color),
+        0 0 12px var(--magic-color);
+
+    opacity: 0;
+    pointer-events: none;
+    z-index: 30;
+}
+
+
+/* Частицы у основания фантомной руны */
+#board .ability-overlay.overlay-phantom .phantom-particle {
+    position: absolute;
+    left: 50%;
+    top: 78%;
+
+    color: var(--magic-color);
+    font-size: 15px;
+    line-height: 1;
+
+    text-shadow:
+        0 0 5px var(--magic-color),
+        0 0 12px var(--magic-color);
+
+    opacity: 0;
+    pointer-events: none;
+    z-index: 30;
+}
+
+/* 12 частиц разлетаются из-под руны */
+.phantom-particle-1  { --px: -48px; --py: -42px; --pd: 0.8s; --delay: 0.7s; }
+.phantom-particle-2  { --px:  48px; --py: -42px; --pd: 0.8s; --delay: 0.8s; }
+.phantom-particle-3  { --px: -58px; --py: -10px; --pd: 0.9s; --delay: 0.9s; }
+.phantom-particle-4  { --px:  58px; --py: -10px; --pd: 0.9s; --delay: 0.75s; }
+.phantom-particle-5  { --px: -42px; --py:  35px; --pd: 0.8s; --delay: 0.85s; }
+.phantom-particle-6  { --px:  42px; --py:  35px; --pd: 0.8s; --delay: 0.95s; }
+.phantom-particle-7  { --px:   0px; --py: -62px; --pd: 1s;   --delay: 0.8s; }
+.phantom-particle-8  { --px:   0px; --py:  48px; --pd: 0.9s; --delay: 1s; }
+.phantom-particle-9  { --px: -28px; --py: -58px; --pd: 1s;   --delay: 0.9s; }
+.phantom-particle-10 { --px:  28px; --py: -58px; --pd: 1s;   --delay: 0.85s; }
+.phantom-particle-11 { --px: -60px; --py:  25px; --pd: 0.9s; --delay: 1.05s; }
+.phantom-particle-12 { --px:  60px; --py:  25px; --pd: 0.9s; --delay: 0.95s; }
+
+#board .ability-overlay.overlay-phantom .phantom-particle {
+    animation: phantomParticleFly var(--pd) ease-out var(--delay) both;
+}
+
+@keyframes phantomParticleFly {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.3);
+    }
+
+    20% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.2);
+    }
+
+    100% {
+        opacity: 0;
+        transform:
+            translate(
+                calc(-50% + var(--px)),
+                calc(-50% + var(--py))
+            )
+            scale(0.25);
+    }
+}
+
+/* =====================================
+   CLOSE THE DOOR — KING SHIELD
+===================================== */
+
+/* Общий контейнер эффекта на короле */
+#board .ability-overlay.overlay-door-king {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+
+    background: transparent !important;
+    box-shadow: none !important;
+
+    overflow: visible;
+    pointer-events: none;
+}
+
+/* Руна энергетического щита */
+.door-rune {
+    position: absolute;
+
+    width: 82%;
+    height: 90%;
+
+    left: 9%;
+    top: 5%;
+
+    display: block;
+    pointer-events: none;
+
+    opacity: 0;
+    transform: scale(0);
+    transform-origin: center center;
+
+    animation:
+        doorRuneAppear 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Изображение руны */
+.door-rune::before {
+    content: "";
+
+    position: absolute;
+    inset: 0;
+
+    background-color: var(--magic-color);
+
+    -webkit-mask: url("img/runes/f.svg") center / contain no-repeat;
+    mask: url("img/runes/f.svg") center / contain no-repeat;
+
+    filter:
+        drop-shadow(0 0 5px var(--magic-color))
+        drop-shadow(0 0 12px var(--magic-color));
+
+    animation:
+        doorRunePulse 3.2s ease-in-out 2.5s infinite;
+}
+
+/* Появление руны из центра */
+@keyframes doorRuneAppear {
+    0% {
+        opacity: 0;
+        transform: scale(0);
+    }
+
+    45% {
+        opacity: 0.8;
+        transform: scale(0.75);
+    }
+
+    75% {
+        opacity: 1;
+        transform: scale(1.12);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Лёгкое свечение после появления */
+@keyframes doorRunePulse {
+    0%, 100% {
+        opacity: 0.75;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.04);
+    }
+}
+
+/* Соседние клетки вокруг короля */
+#board .ability-overlay.overlay-door-ring {
+    background: color-mix(
+        in srgb,
+        var(--magic-color) 16%,
+        transparent
+    ) !important;
+
+    box-shadow:
+        inset 0 0 0 2.5px color-mix(
+            in srgb,
+            var(--magic-color) 65%,
+            transparent
+        ),
+        0 0 5px color-mix(
+            in srgb,
+            var(--magic-color) 35%,
+            transparent
+        ) !important;
+
+    pointer-events: none;
+}
+
+/* =====================================
+   REBALANCE — UNION RUNE
+===================================== */
+
+/* Контейнер руны на переманенной фигуре */
+#board .ability-overlay.overlay-rebalance-piece {
+    position: absolute;
+    inset: 0;
+
+    background: transparent !important;
+    box-shadow: none !important;
+
+    overflow: visible;
+    pointer-events: none;
+    z-index: 30;
+}
+
+/* Сама руна */
+.rebalance-rune {
+    position: absolute;
+
+    width: 76%;
+    height: 86%;
+
+    left: 12%;
+    top: 7%;
+
+    background-color: var(--magic-color);
+
+    -webkit-mask: url("img/runes/Union.svg") center / contain no-repeat;
+    mask: url("img/runes/Union.svg") center / contain no-repeat;
+
+    filter:
+        drop-shadow(0 0 5px var(--magic-color))
+        drop-shadow(0 0 12px var(--magic-color));
+
+    opacity: 0;
+    transform: scale(0);
+    transform-origin: center center;
+
+    animation:
+        rebalanceRuneAppear 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Появление из центра клетки */
+@keyframes rebalanceRuneAppear {
+    0% {
+        opacity: 0;
+        transform: scale(0);
+    }
+
+    50% {
+        opacity: 0.85;
+        transform: scale(0.8);
+    }
+
+    75% {
+        opacity: 1;
+        transform: scale(1.12);
+    }
+
+    100% {
+        opacity: 0.9;
+        transform: scale(1);
+    }
+}
+
+/* Rebalance — подсветка доступных целей */
+
+#board .ability-overlay.overlay-rebalance-target {
+    background: color-mix(
+        in srgb,
+        var(--magic-color) 30%,
+        transparent
+    ) !important;
+
+    box-shadow: inset 0 0 0 3px var(--magic-color) !important;
 }

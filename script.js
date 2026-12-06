@@ -1030,55 +1030,297 @@ document.addEventListener('DOMContentLoaded', () => {
             el.append(div);
         };
 
+        // Подсветка фигуры, способность которой активна
+        const addMagicSource = (sq, teamClass) => {
+            const particles = `
+                <span class="magic-particle particle-1">✦</span>
+                <span class="magic-particle particle-2">✧</span>
+                <span class="magic-particle particle-3">✦</span>
+                <span class="magic-particle particle-4">✧</span>
+                <span class="magic-particle particle-5">✦</span>
+            `;
+
+            addOverlay(
+                sq,
+                `overlay-onlyup-source ${teamClass}`,
+                particles
+            );
+        };
+
+
         ['w', 'b'].forEach(c => {
-            if (phantoms[c]) addOverlay(phantoms[c].square, 'overlay-phantom', 'Ф');
+            if (phantoms[c]) {
+
+                // Проверяем, покинул ли настоящий ферзь клетку фантома
+                const queenHasLeft =
+                    phantoms[c].currentQueenSquare !== phantoms[c].square;
+
+                // Пока ферзь стоит на исходной клетке, ничего не показываем
+                if (!queenHasLeft) return;
+
+                const phantomTeamClass = c === 'w'
+                    ? 'magic-team-white'
+                    : 'magic-team-black';
+
+
+                const particles = Array.from({ length: 12 }, (_, i) =>
+                    `<span class="phantom-particle phantom-particle-${i + 1}">✦</span>`
+                ).join('');
+
+
+                addOverlay(
+                    phantoms[c].square,
+                    `overlay-phantom ${phantomTeamClass}`,
+                    `
+                        <span class="phantom-rune"></span>
+                        ${particles}
+                    `
+                );
+            }
         });
 
+
+        // Close the door — энергетический щит короля
         ['w', 'b'].forEach(c => {
             if (doors[c]) {
                 const kSq = getSquaresOfPiece('k', c)[0];
+
                 if (kSq) {
-                    addOverlay(kSq, 'overlay-door-king');
+                    // Определяем цвет команды, создавшей щит
+                    const doorTeamClass = c === 'w'
+                        ? 'magic-team-white'
+                        : 'magic-team-black';
+
+                    // Руна энергетического щита на короле
+                    addOverlay(
+                        kSq,
+                        `overlay-door-king ${doorTeamClass}`,
+                        '<span class="door-rune"></span>'
+                    );
+
+                    // Координаты клетки короля
                     const { f, r } = sqToCoords(kSq);
+
+                    // Подсвечиваем восемь соседних клеток
                     for (let df = -1; df <= 1; df++) {
                         for (let dr = -1; dr <= 1; dr++) {
                             if (df === 0 && dr === 0) continue;
+
                             const adj = coordsToSq(f + df, r + dr);
-                            if (adj) addOverlay(adj, 'overlay-door-ring');
+
+                            if (adj) {
+                                addOverlay(
+                                    adj,
+                                    `overlay-door-ring ${doorTeamClass}`
+                                );
+                            }
                         }
                     }
                 }
             }
         });
 
+
         if (lassoState) {
-            addOverlay(lassoState.knightSquare, 'overlay-lasso-knight');
-            lassoState.trappedSquares.forEach(sq => addOverlay(sq, 'overlay-lasso-trapped'));
+
+            // Цвет игрока, активировавшего Cowboy
+            const lassoTeamClass = lassoState.ownerColor === 'w'
+                ? 'magic-team-white'
+                : 'magic-team-black';
+                // Подсветка клетки коня цветом владельца способности
+            addOverlay(
+                lassoState.knightSquare,
+                `overlay-lasso-knight ${lassoTeamClass}`
+            );
+
+            // Руны на связанных фигурах
+            lassoState.trappedSquares.forEach((sq, index) => {
+                const particles = `
+                    <span class="lasso-particle lasso-particle-1">✦</span>
+                    <span class="lasso-particle lasso-particle-2">✧</span>
+                    <span class="lasso-particle lasso-particle-3">✦</span>
+                    <span class="lasso-particle lasso-particle-4">✧</span>
+                    <span class="lasso-particle lasso-particle-5">✦</span>
+                `;
+
+                addOverlay(
+                    sq,
+                    `overlay-lasso-trapped ${lassoTeamClass}`,
+                    `
+                        <span class="lasso-effect"
+                            style="--lasso-delay: ${index * 0.15}s">
+
+                            <span class="lasso-rune"></span>
+                            ${particles}
+
+                        </span>
+                    `
+                );
+            });
         }
 
+
+    // Цвет активной команды
+    const magicTeamClass = userColor === 'w'
+        ? 'magic-team-white'
+        : 'magic-team-black';
+
+        // Only Up — подсветка пешек
         if (armedAbility === 'onlyUp') {
             getSquaresOfPiece('p', userColor).forEach(pSq => {
                 const jSq = getOnlyUpTarget(pSq, userColor);
-                if (jSq) addOverlay(jSq, 'overlay-onlyup', '▲');
+
+                if (jSq) {
+                    addMagicSource(pSq, magicTeamClass);
+
+                    addOverlay(
+                        jSq,
+                        `overlay-onlyup-target ${magicTeamClass}`
+                    );
+                }
+            });
+        }
+
+        // Samurai — подсветка слонов
+        if (armedAbility === 'samurai') {
+            getSquaresOfPiece('b', userColor).forEach(sq => {
+                addMagicSource(sq, magicTeamClass);
+            });
+        }
+
+        // Cowboy — подсветка коней
+        if (armedAbility === 'cowboy') {
+            getSquaresOfPiece('n', userColor).forEach(sq => {
+                addMagicSource(sq, magicTeamClass);
+            });
+        }
+
+        // Time Jump — подсветка ферзей при выборе
+        if (armedAbility === 'timeJumpSelect') {
+            getSquaresOfPiece('q', userColor).forEach(sq => {
+                addMagicSource(sq, magicTeamClass);
+            });
+        }
+
+        // Магическая подсветка способности Samurai
+        if (armedAbility === 'samurai') {
+            const teamClass = userColor === 'w'
+                ? 'magic-team-white'
+                : 'magic-team-black';
+
+            const shadowSquares = new Set();
+
+            // Проверяем каждого своего слона
+            getSquaresOfPiece('b', userColor).forEach(bishopSq => {
+
+                // Получаем все возможные легальные ходы слона
+                const possibleMoves = game.moves({
+                    square: bishopSq,
+                    verbose: true
+                });
+
+                possibleMoves.forEach(move => {
+
+                    // Учитываем дополнительные ограничения способностей
+                    const allowed = isMoveAllowedByAbilities(move, userColor);
+                    if (!allowed.ok) return;
+
+                    // Вычисляем зеркальную клетку для тени
+                    const from = sqToCoords(move.from);
+                    const to = sqToCoords(move.to);
+
+                    const df = to.f - from.f;
+                    const dr = to.r - from.r;
+
+                    const shadowTarget = coordsToSq(
+                        from.f - df,
+                        from.r + dr
+                    );
+
+                    if (shadowTarget) {
+                        shadowSquares.add(shadowTarget);
+                    }
+                });
+            });
+
+            // Показываем руну на всех возможных клетках удара
+            shadowSquares.forEach(sq => {
+                addOverlay(
+                    sq,
+                    `overlay-samurai-target ${teamClass}`
+                );
             });
         }
 
         if (armedAbility === 'rebalanceSelect') {
             const opp = getOpponentColor(userColor);
+
+            // Цвет команды, активировавшей Rebalance
+            const rebalanceTeamClass = userColor === 'w'
+                ? 'magic-team-white'
+                : 'magic-team-black';
+
             ['p', 'n', 'b', 'r', 'q'].forEach(t => {
-                getSquaresOfPiece(t, opp).forEach(sq => addOverlay(sq, 'overlay-rebalance-target'));
+                getSquaresOfPiece(t, opp).forEach(sq => {
+                    addOverlay(
+                        sq,
+                        `overlay-rebalance-target ${rebalanceTeamClass}`
+                    );
+                });
             });
         }
+        
+        // Rebalance — руна на переманенной фигуре
         if (rebalanceState) {
-            addOverlay(rebalanceState.targetSquare, 'overlay-rebalance-target');
-            if (rebalanceState.phase === 'needCharmedMove' && rebalanceState.controller === userColor) {
+
+            // Цвет игрока, который переманил фигуру
+            const rebalanceTeamClass = rebalanceState.controller === 'w'
+                ? 'magic-team-white'
+                : 'magic-team-black';
+
+            // Показываем руну непосредственно на фигуре
+            addOverlay(
+                rebalanceState.targetSquare,
+                `overlay-rebalance-piece ${rebalanceTeamClass}`,
+                '<span class="rebalance-rune"></span>'
+            );
+
+            // Подсвечиваем возможные ходы переманенной фигуры
+            if (
+                rebalanceState.phase === 'needCharmedMove' &&
+                rebalanceState.controller === userColor
+            ) {
                 getCharmedMoves(rebalanceState.targetSquare).forEach(mSq => {
                     addOverlay(mSq, 'overlay-rebalance-move');
                 });
             }
         }
 
-        samuraiFlashSquares.forEach(sq => addOverlay(sq, 'overlay-samurai-flash', '✕'));
+        // Анимация удара тени Samurai
+        if (samuraiFlashSquares.length > 0) {
+            const teamClass = userColor === 'w'
+                ? 'magic-team-white'
+                : 'magic-team-black';
+
+            samuraiFlashSquares.forEach(sq => {
+                const impactParticles = `
+                    <span class="samurai-impact-particle impact-1">✦</span>
+                    <span class="samurai-impact-particle impact-2">✧</span>
+                    <span class="samurai-impact-particle impact-3">✦</span>
+                    <span class="samurai-impact-particle impact-4">✧</span>
+                    <span class="samurai-impact-particle impact-5">✦</span>
+                `;
+
+                addOverlay(
+                    sq,
+                    `overlay-samurai-impact ${teamClass}`,
+                    `
+                        <span class="samurai-impact-rune"></span>
+                        ${impactParticles}
+                    `
+                );
+            });
+        }
     }
 
     function moveChecksColor(moveObj, targetKingColor) {
