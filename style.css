@@ -204,6 +204,10 @@ button:hover {
     box-shadow: inset 0 0 0 100px rgba(255, 255, 0, 0.3) !important;
 }
 
+.last-move-square {
+    box-shadow: inset 0 0 0 100px rgba(255, 255, 0, 0.45);
+}
+
 /* ===== ЛИЧНЫЙ КАБИНЕТ ===== */
 
 .cabinet-screen {

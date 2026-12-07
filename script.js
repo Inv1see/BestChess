@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const moveHistory = document.getElementById('move-history');
     let moveCount = 1;
     let userColor = 'w';
+    let lastMoveSquares = [];
 
     let stockfish = null;
 
@@ -44,6 +45,18 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+    function renderLastMoveHighlight() {
+        $('#board .last-move-square').removeClass('last-move-square');
+        lastMoveSquares.forEach(square => {
+            $(`#board .square-${square}`).addClass('last-move-square');
+        });
+    }
+
+    function setLastMove(from, to) {
+        lastMoveSquares = from && to ? [from, to] : [];
+        renderLastMoveHighlight();
+    }
 
     let mana = { w: START_MANA, b: START_MANA };
     let turnCounter = { w: 0, b: 0 };
@@ -1431,6 +1444,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             parts[1] = opp;
                             game.load(parts.join(' '));
                             board.position(game.fen());
+                            setLastMove(ph.currentQueenSquare, ph.square);
                             phantoms[moverColor] = null;
                             recordMove(`♛↩${ph.square}`, moveCount);
                             showToast(`Time jump: ферзь вернулся на ${ph.square}!`);
@@ -1555,6 +1569,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     advanceTimersAfterTurn(botColor);
 
                     playChessSound(move.captured ? 'capture' : 'move');
+                    setLastMove(move.from, move.to);
                     board.position(game.fen());
                     if (move && move.san) {
                         recordMove(move.san, moveCount);
@@ -1701,12 +1716,15 @@ document.addEventListener('DOMContentLoaded', () => {
         rebalanceState = null;
         const sanLabel = `🔄${source}→${target}`;
         playChessSound(capturedPiece ? 'capture' : 'move');
+        setLastMove(source, target);
         recordMove(sanLabel, moveCount);
         moveCount++;
         window.setTimeout(() => board.position(game.fen()), 0);
         finishPlayerTurn(controller, {
             kind: 'customMove',
             san: sanLabel,
+            from: source,
+            to: target,
             sound: capturedPiece ? 'capture' : 'move'
         });
         return true;
@@ -1739,10 +1757,11 @@ document.addEventListener('DOMContentLoaded', () => {
         applyTurnManaBonuses(userColor, null, false, game.in_check());
         const sanLabel = `${source}→${target}⚡`;
         playChessSound('move');
+        setLastMove(source, target);
         recordMove(sanLabel, moveCount);
         moveCount++;
         window.setTimeout(() => board.position(game.fen()), 0);
-        finishPlayerTurn(userColor, { kind: 'customMove', san: sanLabel, sound: 'move' });
+        finishPlayerTurn(userColor, { kind: 'customMove', san: sanLabel, from: source, to: target, sound: 'move' });
         return true;
     }
 
@@ -1795,6 +1814,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const move = game.move({ from: source, to: target, promotion: 'q' });
         if (move === null) return 'snapback';
+        setLastMove(move.from, move.to);
         clearLassoIfKnightGone();
 
         const opp = getOpponentColor(userColor);
@@ -1887,7 +1907,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateAbilityUI();
                 renderBoardOverlays();
                 if (isOnlineMode && currentRoomId) {
-                    syncAbilityStateOnline({ kind: 'midRebalance', san: sanText, sound: move.captured ? 'capture' : 'move' });
+                    syncAbilityStateOnline({
+                        kind: 'midRebalance',
+                        san: sanText,
+                        from: move.from,
+                        to: move.to,
+                        sound: move.captured ? 'capture' : 'move'
+                    });
                 }
                 return;
             }
@@ -1901,7 +1927,13 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             finishPlayerTurn(userColor, { kind: 'stateSync' });
         } else if (isOnlineMode && currentRoomId && samuraiKilledSq) {
-            finishPlayerTurn(userColor, { kind: 'customMove', san: sanText, sound: 'capture' });
+            finishPlayerTurn(userColor, {
+                kind: 'customMove',
+                san: sanText,
+                from: move.from,
+                to: move.to,
+                sound: 'capture'
+            });
         } else {
             finishPlayerTurn(userColor);
         }
@@ -1909,7 +1941,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const onSnapEnd = () => {
         board.position(game.fen(), false);
+        renderLastMoveHighlight();
         renderBoardOverlays();
+    };
+
+    const onSnapbackEnd = () => {
+        renderLastMoveHighlight();
     };
 
     const boardConfig = {
@@ -1919,6 +1956,7 @@ document.addEventListener('DOMContentLoaded', () => {
         onDragStart,
         onDrop,
         onSnapEnd,
+        onSnapbackEnd,
         moveSpeed: 'fast',
         snapBackSpeed: 500,
         snapSpeed: 100,
@@ -1988,6 +2026,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         game.reset();
         board.start();
+        setLastMove(null, null);
         if (board.orientation() !== 'white') board.orientation('white');
         moveHistory.textContent = '';
         moveCount = 1;
@@ -2240,6 +2279,7 @@ document.addEventListener('DOMContentLoaded', () => {
         startGame();
         game.reset();
         board.start();
+        setLastMove(null, null);
         userColor = 'w';
         if (board.orientation() !== 'white') board.orientation('white');
         moveHistory.textContent = '';
@@ -2347,6 +2387,7 @@ document.addEventListener('DOMContentLoaded', () => {
             game.reset();
             board.start();
         }
+        setLastMove(null, null);
 
         board.orientation(color === 'w' ? 'white' : 'black');
         moveHistory.textContent = '';
@@ -2381,6 +2422,9 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (move && !move.stateOnly) {
             game.move(move);
         }
+        if (move && !move.stateOnly && move.from && move.to) {
+            setLastMove(move.from, move.to);
+        }
         if (move && move.abilityState) {
             applySerializedAbilityState(move.abilityState);
         }
@@ -2404,6 +2448,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (data.fen) {
             if (game.fen() !== data.fen) game.load(data.fen);
             board.position(data.fen);
+        }
+        if (data.from && data.to) {
+            setLastMove(data.from, data.to);
         }
         clearLassoIfKnightGone();
 
