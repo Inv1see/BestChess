@@ -76,6 +76,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let rebalanceState = null;
     let samuraiFlashSquares = [];
     let samuraiFlashTimeout = null;
+    let samuraiCaptureSquare = null;
+    let samuraiSnapComplete = false;
     let statusToastTimeout = null;
 
     // ========== СОСТОЯНИЕ ОНЛАЙН И РЕЙТИНГОВОЙ ИГРЫ ==========
@@ -104,8 +106,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 samuraiFlashTimeout = null;
                 updateAbilityUI();
                 renderBoardOverlays();
+                syncSamuraiCaptureVisual();
             }, 900);
         }
+    }
+
+    function syncSamuraiCaptureVisual() {
+        if (!samuraiCaptureSquare || !samuraiSnapComplete || samuraiFlashSquares.length > 0) return;
+        samuraiCaptureSquare = null;
+        samuraiSnapComplete = false;
+        board.position(game.fen(), false);
     }
 
     function clearLassoIfKnightGone() {
@@ -915,27 +925,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         return candidates.filter(tSq => {
-            const sim1 = new Chess(game.fen());
-            sim1.remove(fromSq);
-            sim1.remove(tSq);
-            sim1.put({ type: p.type, color: controller }, tSq);
-            const p1 = sim1.fen().split(' ');
-            p1[1] = origOwner;
-            p1[3] = '-';
-            const chkOrig = new Chess();
-            if (chkOrig.load(p1.join(' ')) && chkOrig.in_check()) return false;
-
-            const sim2 = new Chess(game.fen());
-            sim2.remove(fromSq);
-            sim2.remove(tSq);
-            sim2.put({ type: p.type, color: origOwner }, tSq);
-            const p2 = sim2.fen().split(' ');
-            p2[1] = controller;
-            p2[3] = '-';
-            const chkCtrl = new Chess();
-            if (!chkCtrl.load(p2.join(' ')) || chkCtrl.in_check()) return false;
-
-            return true;
+            const simulation = new Chess(game.fen());
+            simulation.remove(fromSq);
+            simulation.remove(tSq);
+            simulation.put({ type: p.type, color: origOwner }, tSq);
+            const parts = simulation.fen().split(' ');
+            parts[1] = origOwner;
+            parts[3] = '-';
+            const checkBoard = new Chess();
+            return checkBoard.load(parts.join(' ')) && !checkBoard.in_check();
         });
     }
 
@@ -1477,6 +1475,8 @@ document.addEventListener('DOMContentLoaded', () => {
         phantoms = { w: null, b: null };
         doors = { w: null, b: null };
         rebalanceState = null;
+        samuraiCaptureSquare = null;
+        samuraiSnapComplete = false;
         setSamuraiFlashSquares([]);
         updateAbilityUI();
         renderBoardOverlays();
@@ -1494,7 +1494,8 @@ document.addEventListener('DOMContentLoaded', () => {
             phantoms,
             doors,
             rebalanceState,
-            samuraiFlashSquares
+            samuraiFlashSquares,
+            samuraiCaptureSquare
         };
     }
 
@@ -1510,6 +1511,8 @@ document.addEventListener('DOMContentLoaded', () => {
         phantoms = state.phantoms || { w: null, b: null };
         doors = state.doors || { w: null, b: null };
         rebalanceState = state.rebalanceState || null;
+        samuraiCaptureSquare = state.samuraiCaptureSquare || null;
+        samuraiSnapComplete = Boolean(samuraiCaptureSquare);
         setSamuraiFlashSquares(state.samuraiFlashSquares || []);
     }
 
@@ -1869,11 +1872,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const victim = game.get(shadowTarget);
                 if (victim && victim.color === opp && victim.type !== 'k') {
-                    const temp = new Chess(game.fen());
-                    temp.remove(shadowTarget);
-                    if (game.load(temp.fen())) {
-                        extraCapturedType = victim.type;
+                    const removedPiece = game.remove(shadowTarget);
+                    if (removedPiece) {
+                        extraCapturedType = removedPiece.type;
                         samuraiKilledSq = shadowTarget;
+                        samuraiCaptureSquare = shadowTarget;
+                        samuraiSnapComplete = false;
                         clearLassoIfKnightGone();
                         checkTimeJumpQueenCaptured(opp);
                         showToast(`Samurai: тень уничтожила фигуру на ${shadowTarget}!`);
@@ -1940,7 +1944,12 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const onSnapEnd = () => {
-        board.position(game.fen(), false);
+        if (samuraiCaptureSquare) {
+            samuraiSnapComplete = true;
+            syncSamuraiCaptureVisual();
+        } else {
+            board.position(game.fen(), false);
+        }
         renderLastMoveHighlight();
         renderBoardOverlays();
     };
@@ -2414,9 +2423,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     socket.on('opponentMove', ({ move, fen }) => {
+        const delayedCaptureSquare = move && move.abilityState && move.abilityState.samuraiCaptureSquare;
+        const capturedPiece = delayedCaptureSquare ? game.get(delayedCaptureSquare) : null;
         if (fen) {
             if (game.fen() !== fen) {
                 game.load(fen);
+            }
+            if (delayedCaptureSquare && capturedPiece) {
+                const visualPosition = new Chess(game.fen());
+                visualPosition.put(capturedPiece, delayedCaptureSquare);
+                board.position(visualPosition.fen());
+            } else {
                 board.position(fen);
             }
         } else if (move && !move.stateOnly) {
@@ -2447,7 +2464,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (data.fen) {
             if (game.fen() !== data.fen) game.load(data.fen);
-            board.position(data.fen);
+            if (!samuraiCaptureSquare) board.position(data.fen);
         }
         if (data.from && data.to) {
             setLastMove(data.from, data.to);
