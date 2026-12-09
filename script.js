@@ -2077,63 +2077,270 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
+        if (!data.token) throw new Error('Не удалось войти, попробуйте ещё раз');
         authToken = data.token;
         myLogin = data.login;
         localStorage.setItem('chess_token', authToken);
         localStorage.setItem('chess_login', myLogin);
         socket.emit('authenticate', authToken);
     };
+    // --- Стиль карточек входа и регистрации ---
+    if (!document.getElementById('auth-styles')) {
+        const st = document.createElement('style');
+        st.id = 'auth-styles';
+        st.textContent = `
+            .auth-card {
+                max-width: 380px !important;
+                margin: 7vh auto 0 !important;
+                background: #ffffff;
+                border-radius: 16px;
+                padding: 34px 30px;
+                box-shadow: 0 12px 32px rgba(17, 24, 39, .12);
+                text-align: center;
+                box-sizing: border-box;
+            }
+            .auth-card h2 {
+                margin: 0 0 4px;
+                font-size: 26px;
+            }
+            .auth-card .auth-subtitle {
+                margin: 0 0 22px;
+                color: #6b7280;
+                font-size: 14px;
+            }
+            .auth-card input {
+                display: block !important;
+                width: 100% !important;
+                box-sizing: border-box;
+                margin: 0 0 12px !important;
+                padding: 12px 14px;
+                font-size: 15px;
+                border: 1px solid #d1d5db;
+                border-radius: 10px;
+                background: #fafafa;
+                transition: border-color .15s, box-shadow .15s;
+            }
+            .auth-card input:focus {
+                outline: none;
+                border-color: #7c3aed;
+                box-shadow: 0 0 0 3px rgba(124, 58, 237, .15);
+                background: #fff;
+            }
+            .auth-card input::placeholder { color: #9ca3af; }
+            .auth-card button {
+                display: block;
+                width: 100%;
+                margin: 0 0 10px;
+                padding: 12px;
+                font-size: 16px;
+                font-weight: 600;
+                color: #fff;
+                background: #111827;
+                border: none;
+                border-radius: 10px;
+                cursor: pointer;
+                transition: background .15s, transform .05s;
+            }
+            .auth-card button:hover:enabled { background: #374151; }
+            .auth-card button:active { transform: scale(.98); }
+            .auth-card button:disabled { opacity: .6; cursor: default; }
+             .auth-card .auth-link {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 6px !important;
+                width: auto !important;
+                margin: 6px auto 0 !important;
+                padding: 9px 18px !important;
+                background: #f5f3ff !important;
+                color: #5b21b6 !important;
+                border: 1px solid #ddd6fe !important;
+                border-radius: 999px !important;
+                font-size: 14px !important;
+                font-weight: 600 !important;
+                text-decoration: none !important;
+                cursor: pointer !important;
+                transition: background .15s, border-color .15s, transform .12s !important;
+            }
+            .auth-card .auth-link:hover {
+                background: #ede9fe !important;
+                background-color: #ede9fe !important;
+                color: #4c1d95 !important;
+                border-color: #c4b5fd !important;
+                text-decoration: none !important;
+                transform: translateY(-1px) !important;
+            }
+            /* --- Экран входа: убираем растягивание от старых стилей сайта --- */
+            #auth-screen.auth-card {
+                max-width: 380px !important;
+                width: calc(100% - 32px) !important;
+                min-height: 0 !important;
+                height: auto !important;
+                padding: 24px 22px !important;
+                margin: 10vh auto 0 !important;
+                background: rgba(255, 255, 255, 0.92) !important;
+                border-radius: 16px !important;
+                box-shadow: 0 12px 32px rgba(17, 24, 39, .12) !important;
+                box-sizing: border-box !important;
+                text-align: center !important;
+                position: static !important;
+                top: auto !important;
+                left: auto !important;
+                right: auto !important;
+                bottom: auto !important;
+                transform: none !important;
+            }
+            #auth-screen.auth-card h1,
+            #auth-screen.auth-card h2 {
+                font-size: 26px !important;
+                margin: 0 0 4px !important;
+            }
+            #auth-screen.auth-card input {
+                width: 100% !important;
+                box-sizing: border-box !important;
+                margin: 0 0 12px !important;
+                padding: 12px 14px !important;
+            }
+            #auth-screen.auth-card button {
+                width: 100% !important;
+                margin: 0 0 10px !important;
+                padding: 11px 12px !important;
+                font-size: 15px !important;
+            }
+        `;
+        document.head.appendChild(st);
+    }
+    authScreen.classList.add('auth-card');
+    const regScreen = document.createElement('div');
+    regScreen.id = 'register-screen';
+    regScreen.classList.add('auth-card');
+    regScreen.className = authScreen.className; // то же оформление, что у экрана входа
+    regScreen.classList.add('hidden');
+    regScreen.innerHTML = `
+        <h2>Регистрация</h2>
+        <p class="auth-subtitle">Это займёт меньше минуты</p>
+        <input id="reg-login" maxlength="20" placeholder="Логин: ">
+        <input id="reg-password" type="password" placeholder="Пароль: ">
+        <input id="reg-password2" type="password" placeholder="Повторите пароль: ">
+        <p id="reg-error" style="color:#b3261e;min-height:1.2em;margin:4px 0;"></p>
+        <button id="btn-do-register">Создать аккаунт</button>
+    <button id="btn-to-login" class="auth-link">У меня уже есть аккаунт →</button>
+    `;
+    authScreen.parentElement.appendChild(regScreen);
+    // --- Глазик для показа пароля (flex-поле) ---
+    if (!document.getElementById('pw-field-styles')) {
+        const st2 = document.createElement('style');
+        st2.id = 'pw-field-styles';
+        st2.textContent = `
+            .pw-field:focus-within {
+                border-color: #7c3aed !important;
+                box-shadow: 0 0 0 3px rgba(124,58,237,.15) !important;
+                background: #fff !important;
+            }
+        `;
+        document.head.appendChild(st2);
+    }
+
+    const addPasswordToggle = (inputId) => {
+        const input = document.getElementById(inputId);
+        if (!input || input.dataset.hasToggle) return;
+        input.dataset.hasToggle = '1';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'pw-field';
+        wrap.style.cssText = 'display:flex !important;align-items:center !important;width:100% !important;box-sizing:border-box !important;margin:0 0 12px !important;border:1px solid #d1d5db;border-radius:10px;background:#fafafa;';
+
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+
+        input.style.cssText += ';width:auto !important;flex:1 1 auto !important;min-width:0 !important;margin:0 !important;border:none !important;background:transparent !important;box-shadow:none !important;';
+
+        const svgEye = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+        const svgEyeOff = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = 'Показать пароль';
+        btn.innerHTML = svgEye;
+        btn.style.cssText = 'width:36px !important;flex:0 0 auto !important;margin:0 6px 0 0 !important;padding:6px 8px !important;background:transparent !important;border:none !important;box-shadow:none !important;color:#374151 !important;cursor:pointer;line-height:0;border-radius:8px;transition:background .15s;';
+
+        btn.addEventListener('mouseenter', () => { btn.style.background = 'rgba(124,58,237,.08) !important'; });
+        btn.addEventListener('mouseleave', () => { btn.style.background = 'transparent !important'; });
+        wrap.appendChild(btn);
+
+        btn.addEventListener('click', () => {
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.innerHTML = show ? svgEyeOff : svgEye;
+            btn.title = show ? 'Скрыть пароль' : 'Показать пароль';
+        });
+    };
+
+    ['auth-password', 'reg-password', 'reg-password2'].forEach(addPasswordToggle);
 
     const showAuth = () => {
         authScreen.classList.remove('hidden');
+        regScreen.classList.add('hidden');
         menuScreen.classList.add('hidden');
         authError.textContent = '';
         authError.style.color = 'red';
     };
-    const showMenu = () => { authScreen.classList.add('hidden'); menuScreen.classList.remove('hidden'); };
+    const showRegister = () => {
+        authScreen.classList.add('hidden');
+        regScreen.classList.remove('hidden');
+        menuScreen.classList.add('hidden');
+        document.getElementById('reg-error').textContent = '';
+    };
+    const showMenu = () => {
+        authScreen.classList.add('hidden');
+        regScreen.classList.add('hidden');
+        menuScreen.classList.remove('hidden');
+    };
 
     authToken ? showMenu() : showAuth();
 
-    const authTitle = document.querySelector('#auth-screen h2');
     const btnLogin = document.getElementById('btn-login');
     const btnRegister = document.getElementById('btn-register');
 
-    const setAuthMode = (mode) => {
-        authTitle.textContent = mode === 'register' ? 'Регистрация' : 'Вход в Best Chess';
-        authError.textContent = '';
+    const handleAuth = async (endpoint, login, password, errEl) => {
+        const btns = [btnLogin, btnRegister, document.getElementById('btn-do-register')];
+        btns.forEach(b => { if (b) b.disabled = true; });
+        errEl.textContent = 'Отправляю...';
+        errEl.style.color = 'red';
+        try {
+            await authRequest(endpoint, login, password);
+            errEl.textContent = 'Готово! Добро пожаловать.';
+            errEl.style.color = '#2c7454';
+            setTimeout(showMenu, 600);
+        } catch (e) {
+            errEl.textContent = e.message;
+        } finally {
+            btns.forEach(b => { if (b) b.disabled = false; });
+        }
     };
 
     btnLogin.addEventListener('click', () => {
-        setAuthMode('login');
-        handleAuth('/api/login');
+        handleAuth('/api/login',
+            document.getElementById('auth-login').value.trim(),
+            document.getElementById('auth-password').value,
+            authError);
     });
 
-    btnRegister.addEventListener('click', () => {
-        setAuthMode('register');
-        handleAuth('/api/register');
-    });
+    btnRegister.addEventListener('click', showRegister);
 
-    const handleAuth = async (endpoint) => {
-        const login = document.getElementById('auth-login').value.trim();
-        const password = document.getElementById('auth-password').value;
+    document.getElementById('btn-to-login').addEventListener('click', showAuth);
 
-        btnLogin.disabled = true;
-        btnRegister.disabled = true;
-        authError.textContent = 'Отправляю...';
-
-        try {
-            await authRequest(endpoint, login, password);
-            authError.textContent = 'Готово! Добро пожаловать.';
-            authError.style.color = '#2c7454';
-            setTimeout(showMenu, 600);
-        } catch (e) {
-            authError.textContent = e.message;
-            authError.style.color = 'red';
-        } finally {
-            btnLogin.disabled = false;
-            btnRegister.disabled = false;
+    document.getElementById('btn-do-register').addEventListener('click', () => {
+        const regError = document.getElementById('reg-error');
+        const login = document.getElementById('reg-login').value.trim();
+        const pass1 = document.getElementById('reg-password').value;
+        const pass2 = document.getElementById('reg-password2').value;
+        if (pass1 !== pass2) {
+            regError.textContent = 'Пароли не совпадают';
+            return;
         }
-    };
+        handleAuth('/api/register', login, pass1, regError);
+    });
 
     document.getElementById('btn-guest').addEventListener('click', () => {
         myLogin = null;

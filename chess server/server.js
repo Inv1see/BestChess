@@ -248,7 +248,7 @@ app.post('/api/register', async (req, res) => {
             lastGameAt: null,
             avatar: null
         };
-        res.json({ ok: true });
+        res.json({ ok: true, token: makeToken(login), login });
     } catch (e) {
         if (e.code === '23505') return res.status(400).json({ error: 'Этот логин уже занят' });
         console.error(e);
