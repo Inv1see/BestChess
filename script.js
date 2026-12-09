@@ -1138,7 +1138,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const lassoTeamClass = lassoState.ownerColor === 'w'
                 ? 'magic-team-white'
                 : 'magic-team-black';
-                // Подсветка клетки коня цветом владельца способности
+            // Подсветка клетки коня цветом владельца способности
             addOverlay(
                 lassoState.knightSquare,
                 `overlay-lasso-knight ${lassoTeamClass}`
@@ -1171,10 +1171,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
 
-    // Цвет активной команды
-    const magicTeamClass = userColor === 'w'
-        ? 'magic-team-white'
-        : 'magic-team-black';
+        // Цвет активной команды
+        const magicTeamClass = userColor === 'w'
+            ? 'magic-team-white'
+            : 'magic-team-black';
 
         // Only Up — подсветка пешек
         if (armedAbility === 'onlyUp') {
@@ -1280,7 +1280,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
         }
-        
+
         // Rebalance — руна на переманенной фигуре
         if (rebalanceState) {
 
@@ -1613,7 +1613,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (game.in_stalemate()) {
                     reason = 'stalemate';
                 }
-                socket.emit('gameOver', { roomId: currentRoomId, reason, winnerColor });
+                socket.emit('gameOver', { roomId: currentRoomId, reason });
             }
             return;
         }

@@ -1,3 +1,4 @@
+const { Chess } = require('chess.js');
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -91,6 +92,15 @@ app.use((req, res, next) => {
 const users = {};   // { login: { salt, hash, wins, losses, draws, rating, rd, lastGameAt, avatar } }
 const tokens = {};  // { token: login }
 const rooms = {};   // { roomId: { players, logins, socketColors, fen, isRanked, finished, moveCount } }
+function getRoomGame(room) {
+    if (!room.chess) {
+        room.chess = new Chess();
+        if (room.fen && room.fen !== 'start') {
+            try { room.chess.load(room.fen); } catch (e) { room.chess = new Chess(); }
+        }
+    }
+    return room.chess;
+}
 const rankedQueue = []; // [{ socketId, login, joinedAt }]
 
 const hashPassword = (password, salt) =>
@@ -223,6 +233,9 @@ app.get('/', (req, res) => {
 app.post('/api/register', async (req, res) => {
     const { login, password } = req.body;
     if (!login || !password) return res.status(400).json({ error: 'Введите логин и пароль' });
+    if (!/^[a-zA-Z0-9_а-яА-ЯёЁ-]{3,20}$/.test(login)) {
+        return res.status(400).json({ error: 'Логин: 3–20 символов, только буквы, цифры, _ и -' });
+    }
     const salt = crypto.randomBytes(16).toString('hex');
     const hash = hashPassword(password, salt);
     try {
@@ -449,36 +462,74 @@ io.on('connection', (socket) => {
     });
 
     // Пересылка хода
+    // Пересылка хода — теперь с проверками
     socket.on('move', ({ roomId, move, fen }) => {
         const room = rooms[roomId];
-        if (room && !room.finished) {
-            room.fen = fen;
-            if (!move || !move.stateOnly) room.moveCount++;
-            socket.to(roomId).emit('opponentMove', { move, fen });
+        if (!room || room.finished) return;
+        if (!room.players.includes(socket.id)) return;
+        const myColor = room.socketColors[socket.id];
+        if (!myColor) return;
+
+        const game = getRoomGame(room);
+        if (game.turn() !== myColor) return; // только своя очередь
+
+        if (move && move.stateOnly) {
+            // ход способностью: доску берём из состояния клиента
+            if (fen) {
+                try { game.load(fen); } catch (e) { return; }
+                room.fen = fen;
+            }
+            socket.to(roomId).emit('opponentMove', { move, fen: room.fen });
+            return;
         }
+
+        if (!move || !move.from || !move.to) return;
+        let result;
+        try {
+            result = game.move({ from: move.from, to: move.to, promotion: move.promotion || 'q' });
+        } catch (e) {
+            return; // нелегальный ход — отброшен
+        }
+        if (!result) return;
+        room.fen = game.fen();
+        room.moveCount++;
+        socket.to(roomId).emit('opponentMove', { move, fen: room.fen });
     });
 
     // Синхронизация маны и способностей
+
     socket.on('abilitySync', (data) => {
         const room = data && data.roomId && rooms[data.roomId];
-        if (room && !room.finished) {
-            if (data.fen) room.fen = data.fen;
-            if (data.kind === 'customMove' || data.kind === 'midRebalance') {
-                room.moveCount++;
-            }
-            socket.to(data.roomId).emit('abilitySync', data);
+        if (!room || room.finished) return;
+        if (!room.players.includes(socket.id)) return;      // чужак не может слать состояние
+
+        if (data.fen) {
+            room.fen = data.fen;
+            try { getRoomGame(room).load(data.fen); } catch (e) { /* доска не изменилась */ }
         }
+        if (data.kind === 'customMove' || data.kind === 'midRebalance') room.moveCount++;
+        socket.to(data.roomId).emit('abilitySync', data);
     });
 
     // Окончание партии (мат / пат / ничья)
-    socket.on('gameOver', ({ roomId, reason, winnerColor }) => {
+    socket.on('gameOver', ({ roomId }) => {
         const room = rooms[roomId];
         if (!room || room.finished) return;
         if (!room.players.includes(socket.id)) return;
 
+        const game = getRoomGame(room);
+        let winnerColor = null;
+        if (game.isCheckmate()) {
+            winnerColor = game.turn() === 'w' ? 'b' : 'w';
+        } else if (game.isStalemate() || game.isDraw()) {
+            winnerColor = null;
+        } else {
+            return; // «конца партии» нет на серверной доске — объявление игнорируем
+        }
+
         room.finished = true;
         const ratingChanges = room.isRanked ? applyRankedMatchResult(room, winnerColor) : null;
-        io.to(roomId).emit('gameEnded', { reason, winnerColor, ratingChanges });
+        io.to(roomId).emit('gameEnded', { reason: 'checkmate', winnerColor, ratingChanges });
     });
 
     // Сдача
