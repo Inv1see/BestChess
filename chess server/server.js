@@ -437,10 +437,19 @@ io.on('connection', (socket) => {
     });
 
     // Подключение по ссылке (друг)
-    socket.on('joinRoom', (roomId) => {
+    socket.on('joinRoom', (data, requestedColor) => {
+        const roomId = typeof data === 'string' ? data : data?.roomId;
+        const requestedSide = typeof data === 'string' ? requestedColor : data?.color;
         const room = rooms[roomId];
         if (!room) {
             socket.emit('errorMsg', 'Комната не существует');
+            return;
+        }
+        const color = requestedSide === undefined
+            ? (Math.random() < 0.5 ? 'w' : 'b')
+            : requestedSide;
+        if (color !== 'w' && color !== 'b') {
+            socket.emit('errorMsg', 'Выбери сторону для игры');
             return;
         }
         if (room.players.length >= 2) {
@@ -452,8 +461,8 @@ io.on('connection', (socket) => {
         socket.join(roomId);
         socket.roomId = roomId;
 
-        const creatorColor = Math.random() < 0.5 ? 'w' : 'b';
-        const joinerColor = creatorColor === 'w' ? 'b' : 'w';
+        const joinerColor = color;
+        const creatorColor = joinerColor === 'w' ? 'b' : 'w';
         room.socketColors[hostId] = creatorColor;
         room.socketColors[socket.id] = joinerColor;
 

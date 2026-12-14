@@ -82,7 +82,7 @@
         text-align:center; box-shadow: 0 0 30px rgba(0,0,0,0.5);">
             <h2 style="margin-bottom:15px; font-size:1.4rem;">Ссылка для друга</h2>
             <p style="margin-bottom:15px; font-size:0.95rem; color:#555;">
-                Отправь эту ссылку другу - он зайдёт за чёрных.
+                Отправь ссылку другу — он выберет сторону, за которую будет играть.
             </p>
             <input id="share-link" type="text" readonly style="
             width:100%; padding:12px; font-size:0.9rem; border:1px solid #ccc;
@@ -98,6 +98,25 @@
             <p id="waiting-text" style="margin-top:15px; color:#e2a130; font-weight:600;">
                 Ожидание соперника...
             </p>
+        </div>
+    </div>
+    <div id="join-side-modal" class="hidden" style="
+    position:fixed; inset:0; background:rgba(0,0,0,0.7); display:flex;
+    align-items:center; justify-content:center; z-index:10001;">
+        <div style="
+        background:#fff; padding:30px; border-radius:12px; max-width:380px; width:90%;
+        text-align:center; box-shadow:0 0 30px rgba(0,0,0,0.5);">
+            <h2 style="margin:0 0 12px; font-size:1.4rem;">Выбери сторону</h2>
+            <p style="margin:0 0 20px; color:#555;">За какую сторону ты будешь играть?</p>
+            <div style="display:flex; gap:12px; justify-content:center;">
+                <button type="button" class="join-side-btn" data-color="w" style="
+                background:#f3f4f6; color:#111827; padding:11px 20px; border:1px solid #d1d5db;
+                border-radius:6px; cursor:pointer; font-weight:600;">Белые</button>
+                <button type="button" class="join-side-btn" data-color="b" style="
+                background:#374151; color:#fff; padding:11px 20px; border:1px solid #374151;
+                border-radius:6px; cursor:pointer; font-weight:600;">Чёрные</button>
+            </div>
+            <p id="join-side-status" style="min-height:1.2em; margin:16px 0 0; color:#555;"></p>
         </div>
     </div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
