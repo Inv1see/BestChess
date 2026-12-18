@@ -2594,7 +2594,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const rankedModal = document.getElementById('ranked-search-modal');
         if (rankedModal) rankedModal.style.display = 'none';
-        document.getElementById('join-side-modal').classList.add('hidden');
 
         startGame();
         if (fen && fen !== 'start') {
@@ -2617,7 +2616,6 @@ document.addEventListener('DOMContentLoaded', () => {
     socket.on('errorMsg', (msg) => {
         const rankedModal = document.getElementById('ranked-search-modal');
         if (rankedModal) rankedModal.style.display = 'none';
-        document.getElementById('join-side-modal').classList.add('hidden');
         isOnlineMode = false;
         currentRoomId = null;
         isRankedMatch = false;
@@ -2755,28 +2753,10 @@ document.addEventListener('DOMContentLoaded', () => {
         authScreen.classList.add('hidden');
         menuScreen.classList.add('hidden');
 
-        const sideModal = document.getElementById('join-side-modal');
-        const sideStatus = document.getElementById('join-side-status');
-        const sideButtons = Array.from(document.querySelectorAll('.join-side-btn'));
-        let selectedColor = null;
-        let joinRequestSent = false;
-
         const tryJoin = () => {
-            if (!socket.connected || !selectedColor || joinRequestSent) return;
-            joinRequestSent = true;
-            sideStatus.textContent = 'Подключаемся к игре...';
-            sideButtons.forEach((button) => { button.disabled = true; });
-            socket.emit('joinRoom', roomFromUrl, selectedColor);
+            if (!socket.connected) return;
+            socket.emit('joinRoom', roomFromUrl);
         };
-
-        sideModal.classList.remove('hidden');
-        sideButtons.forEach((button) => {
-            button.addEventListener('click', () => {
-                selectedColor = button.dataset.color;
-                tryJoin();
-                if (!socket.connected) sideStatus.textContent = 'Подключаемся к серверу...';
-            });
-        });
 
         if (socket.connected) tryJoin();
         socket.on('connect', tryJoin);
